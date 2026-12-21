@@ -1,0 +1,4 @@
+setup_id,model,model_version,harness,harness_version,reasoning,tools_and_permissions,context_limit,notes
+S1,example-model-a,2026-10,example-harness-x,1.4.2,high,"read, write, shell in sandbox",200000,illustrative
+S2,example-model-a,2026-10,example-harness-y,0.9.0,high,"read, write, shell in sandbox",200000,illustrative: same model as S1
+S3,example-model-b,2026-09,example-harness-x,1.4.2,medium,"read, write, shell in sandbox",200000,illustrative

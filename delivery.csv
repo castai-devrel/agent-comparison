@@ -1,0 +1,7 @@
+metric,before,after,team,period,notes
+change lead time,,,,,
+deployment frequency,,,,,
+failed deployment recovery time,,,,,
+change fail rate,,,,,
+deployment rework rate,,,,,
+cost per PR shipped to prod,,,,,US dollars: everything spent on AI-assisted coding work in the period divided by PRs shipped to prod

@@ -1,0 +1,7 @@
+run_id,task_id,setup_id,trial,tests_passed,requirement_met,completed,review_minutes,change_requests,rewritten_lines,cost,notes
+R001,T01,S1,1,yes,yes,yes,12,1,6,,illustrative
+R002,T01,S1,2,yes,no,yes,20,3,40,,illustrative: tests passed but requirement missed
+R003,T01,S1,3,yes,yes,yes,10,1,4,,illustrative
+R004,T01,S2,1,yes,yes,yes,8,0,0,,illustrative
+R005,T01,S2,2,no,no,no,,,,,illustrative: stopped halfway
+R006,T01,S2,3,yes,yes,yes,9,1,2,,illustrative

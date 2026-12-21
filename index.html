@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare coding agents as complete setups on tasks from your own repositories. Record runs and compare correctness, completion and review effort.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Agent comparison protocol · Kimchi</title>
+  <link rel="icon" href="https://brand.kimchi.dev/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --orange: #ff521d;
+      --orange-text: #c93a0d;
+      --orange-soft: #ffece5;
+      --ink: #1f1f1f;
+      --black: #18181a;
+      --body: #3a3a3a;
+      --muted: #696969;
+      --line: #dedede;
+      --soft: #f5f5f5;
+      --white: #fff;
+      --lime: #e2ff7a;
+      --mono: "Geist Mono", monospace;
+      --sans: "Geist", system-ui, sans-serif;
+      --radius: 12px;
+      --pad: clamp(18px, 4vw, 56px);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--white);
+      color: var(--ink);
+      font: 400 16px/1.55 var(--sans);
+      letter-spacing: .005em;
+    }
+    button, input, select { font: inherit; }
+    button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    a { color: inherit; text-underline-offset: 3px; }
+    a:hover { color: var(--orange-text); }
+    img { display: block; max-width: 100%; }
+    h1, h2, h3, h4, p { margin: 0; }
+    fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+    input, select {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--white);
+      color: var(--ink);
+      padding: 9px 11px;
+    }
+    input:hover, select:hover { border-color: #bdbdbd; }
+    input:focus, select:focus { border-color: var(--ink); }
+    input::placeholder { color: #828282; }
+    :focus-visible { outline: 3px solid #1c5dc8; outline-offset: 2px; }
+    ::selection { background: var(--orange); color: var(--black); }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .eyebrow {
+      color: var(--orange-text);
+      font: 500 12px/1.4 var(--mono);
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    .container { width: min(1440px, 100%); margin: 0 auto; padding-inline: var(--pad); }
+    .site-header { border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 94%); }
+    .header-inner { min-height: 72px; display: flex; align-items: center; gap: 24px; }
+    .brand { display: flex; align-items: center; gap: 16px; text-decoration: none; flex: none; }
+    .brand img { width: 136px; height: 30px; }
+    .brand-divider { width: 1px; height: 22px; background: var(--line); }
+    .brand-context { color: var(--muted); font-size: 14px; }
+    .header-links { display: flex; align-items: center; gap: 20px; margin-left: auto; font-size: 14px; }
+    .header-links a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+    .button {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid #bdbdbd;
+      border-radius: 8px;
+      background: var(--white);
+      color: var(--ink);
+      padding: 9px 16px;
+      font-weight: 500;
+      font-size: 14px;
+      line-height: 1.3;
+      text-decoration: none;
+    }
+    .button:hover { border-color: var(--ink); color: var(--ink); }
+    .button:active { background: var(--soft); }
+    .button.primary { border-color: var(--black); background: var(--black); color: var(--white); }
+    .button.primary:hover { opacity: .86; }
+    .button.orange { border-color: var(--orange); background: var(--orange); color: var(--black); }
+    .button.orange:hover { opacity: .86; }
+    .button.quiet { border-color: transparent; background: transparent; }
+    .button.danger:hover { border-color: var(--orange-text); color: var(--orange-text); }
+    .button.small { min-height: 40px; padding: 8px 12px; font-size: 13px; }
+    .button[disabled] { cursor: not-allowed; opacity: .45; }
+
+    .intro { padding-top: clamp(32px, 4vw, 48px); padding-bottom: 32px; }
+    .intro h1 {
+      max-width: 20ch;
+      margin-top: 12px;
+      font-size: clamp(38px, 4.2vw, 54px);
+      font-weight: 500;
+      letter-spacing: -.045em;
+      line-height: 1.02;
+      text-wrap: balance;
+    }
+    .intro-copy { max-width: 65ch; margin-top: 18px; color: var(--body); font-size: clamp(17px, 1.5vw, 20px); }
+    .formula {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+      font: 400 13px/1.5 var(--mono);
+    }
+    .formula span { padding: 8px 12px; border-radius: 6px; background: var(--soft); }
+    .formula b { color: var(--orange-text); font-weight: 400; }
+
+    .local-note {
+      display: flex;
+      align-items: center;
+      gap: 14px 20px;
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      background: var(--soft);
+    }
+    .local-note .badge { flex: none; }
+    .local-note p { color: var(--body); font-size: 14px; }
+    .local-note .save-state { margin-left: auto; flex: none; color: var(--body); font: 400 12px var(--mono); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: var(--orange-soft);
+      color: var(--black);
+      font: 500 11px/1.3 var(--mono);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .section { padding-block: clamp(32px, 3.5vw, 48px); border-top: 1px solid var(--line); }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    .section-heading h2 { margin-top: 8px; font-size: clamp(26px, 3vw, 36px); font-weight: 500; letter-spacing: -.025em; line-height: 1.15; }
+    .section-heading p:last-child { max-width: 58ch; margin-top: 8px; color: var(--muted); }
+    .section-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+
+    .setup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .setup-card { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .setup-card-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; background: var(--soft); }
+    .setup-card-header h3 { font: 500 13px var(--mono); letter-spacing: .05em; }
+    .setup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 18px; }
+    .field { display: grid; align-content: start; gap: 6px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field > span, .field > legend, .field-label { color: var(--muted); font: 400 13px/1.4 var(--sans); }
+    .field .hint { color: var(--muted); font-size: 12px; }
+    .setup-details { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 14px; }
+    .setup-details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--body); font-size: 14px; }
+    .details-fields { display: grid; gap: 14px; padding-top: 4px; }
+    .remove-setup { border: 0; background: transparent; color: var(--muted); padding: 8px; min-height: 40px; }
+    .remove-setup:hover { color: var(--orange-text); }
+
+    .run-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .run-panel { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .run-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px; background: var(--black); color: var(--white); }
+    .run-panel-header h3 { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+    .run-panel-header span { color: #c9c9ce; font: 400 12px var(--mono); white-space: nowrap; }
+    .run-list { padding-inline: 18px; }
+    .run-row { padding-block: 20px; }
+    .run-row + .run-row { border-top: 1px solid var(--line); }
+    .run-identity { display: grid; grid-template-columns: 1fr 1fr .7fr auto; align-items: end; gap: 10px; }
+    .run-remove { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--muted); border-radius: 8px; }
+    .run-remove:hover { color: var(--orange-text); background: var(--soft); }
+    .run-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .run-review { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .run-review .field > span { font-size: 11px; }
+    .run-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; border-top: 1px solid var(--line); background: var(--soft); }
+    .run-footer p { color: var(--muted); font-size: 12px; }
+    .empty-runs { padding: 36px 18px; text-align: center; color: var(--muted); }
+    .form-warning { margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--orange-text); border-radius: 8px; color: var(--orange-text); }
+
+    .comparison-note { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; color: var(--body); }
+    .comparison-note strong { color: var(--ink); font-weight: 500; }
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+    table { width: 100%; border-collapse: collapse; }
+    .comparison-table { min-width: 1050px; }
+    .comparison-table th, .comparison-table td { padding: 20px 18px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    .comparison-table tr:last-child td { border-bottom: 0; }
+    .comparison-table thead th { background: var(--soft); color: var(--muted); font: 500 11px/1.4 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+    .comparison-table tbody th { padding: 20px 18px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); min-width: 210px; }
+    .comparison-table tbody tr:last-child th { border-bottom: 0; }
+    .comparison-table tbody td { min-width: 165px; }
+    .setup-result-name { font-size: 17px; font-weight: 500; overflow-wrap: anywhere; }
+    .setup-result-detail { margin-top: 6px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .metric-value { display: block; color: var(--black); font-size: 26px; font-weight: 500; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .metric-detail { display: block; margin-top: 7px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .download-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+    .download-bar p { margin-left: auto; color: var(--muted); font-size: 12px; }
+
+    .protocol-table { min-width: 820px; }
+    .protocol-table th, .protocol-table td { padding: 18px 20px 18px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    .protocol-table th:first-child, .protocol-table td:first-child { padding-left: 18px; }
+    .protocol-table th:last-child, .protocol-table td:last-child { padding-right: 18px; }
+    .protocol-table tr:last-child td { border-bottom: 0; }
+    .protocol-table thead th { background: var(--soft); font-weight: 500; }
+    .protocol-table tbody td:first-child { width: 25%; color: var(--orange-text); font-weight: 500; }
+    .protocol-table tbody td:nth-child(2) { width: 40%; }
+    .protocol-table td { color: var(--body); }
+    .method-footnote { max-width: 88ch; margin-top: 24px; color: var(--muted); font-size: 14px; }
+    .site-footer { border-top: 1px solid var(--line); padding-block: 32px; }
+    .footer-inner { display: flex; align-items: center; gap: 20px; }
+    .footer-inner p { color: var(--muted); font-size: 13px; }
+    .footer-links { display: flex; gap: 18px; margin-left: auto; font-size: 13px; }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 5;
+      max-width: min(360px, calc(100vw - 40px));
+      padding: 13px 16px;
+      border-radius: 8px;
+      background: var(--black);
+      color: var(--white);
+      box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+      font-size: 14px;
+    }
+    .toast[hidden] { display: none; }
+
+    @media (min-width: 1500px) {
+      .run-values { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .run-review { margin-top: 0; }
+      .run-values { align-items: end; }
+    }
+    @media (max-width: 1100px) {
+      .run-review { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .local-note { flex-wrap: wrap; }
+      .local-note .save-state { margin-left: 0; }
+    }
+    @media (max-width: 850px) {
+      .setup-grid, .run-grid { grid-template-columns: minmax(0, 1fr); }
+      .section-heading { align-items: start; flex-direction: column; }
+      .header-links a:first-child { display: none; }
+      .download-bar p { width: 100%; margin-left: 0; }
+    }
+    @media (max-width: 600px) {
+      .button.small, .remove-setup { min-height: 44px; }
+      .header-inner { gap: 12px; min-height: 64px; }
+      .brand { gap: 10px; }
+      .brand img { width: 112px; height: 25px; }
+      .brand-context, .brand-divider { display: none; }
+      .header-links { gap: 8px; }
+      .header-links .button { padding-inline: 12px; }
+      .intro { padding-top: 44px; }
+      .intro h1 { font-size: 40px; }
+      .local-note { align-items: flex-start; padding: 16px; }
+      .setup-fields { grid-template-columns: minmax(0, 1fr); }
+      .field.full { grid-column: auto; }
+      .run-values { grid-template-columns: minmax(0, 1fr); }
+      .run-review { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .run-identity { grid-template-columns: 1fr 1fr auto; }
+      .run-identity .field:nth-child(3) { grid-column: 1 / 3; grid-row: 2; }
+      .run-identity .run-remove { grid-column: 3; grid-row: 1; }
+      .run-footer { align-items: flex-start; flex-direction: column; }
+      .footer-inner { align-items: flex-start; flex-direction: column; }
+      .footer-links { margin-left: 0; flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="https://kimchi.dev" aria-label="Kimchi home">
+        <img src="https://brand.kimchi.dev/__l5e/assets-v1/0985171a-2336-4810-921d-4a8b43f4d52e/kimchi-logo-dark.svg" width="136" height="30" alt="Kimchi">
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-context">Agent comparison protocol</span>
+      </a>
+      <nav class="header-links" aria-label="Page navigation">
+        <a href="#method">Read the method</a>
+        <a class="button primary" href="#comparison">Open comparison</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container intro">
+      <p class="eyebrow">Agent evaluation · Protocol 1.0</p>
+      <h1>Compare coding agents on your own work.</h1>
+      <p class="intro-copy">Model, harness and settings are one setup. Record each run, then compare correctness, completion and review effort separately. No leaderboard required.</p>
+      <div class="formula" aria-label="A setup consists of a model, harness and settings">
+        <span>model</span><b>+</b><span>harness</span><b>+</b><span>settings</span><b>=</b><span>one setup</span>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="local-note">
+        <span class="badge">Illustrative example</span>
+        <p>Edit the example or start blank. Entries stay in this browser; download your CSVs before switching devices.</p>
+        <span class="save-state" id="save-state" role="status">Local autosave ready</span>
+      </div>
+    </div>
+
+    <section class="container section" id="setups-section" aria-labelledby="setups-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">01 / Setups</p>
+          <h2 id="setups-title">Define what you’re comparing</h2>
+          <p>Record the exact version and reasoning settings for every candidate.</p>
+        </div>
+        <div class="section-actions">
+          <button class="button small" type="button" data-action="start-blank">Start blank</button>
+          <button class="button small" type="button" data-action="restore-example">Restore example</button>
+          <button class="button orange small" type="button" data-action="add-setup">+ Add setup</button>
+        </div>
+      </div>
+      <div class="setup-grid" id="setups"></div>
+    </section>
+
+    <section class="container section" id="runs-section" aria-labelledby="runs-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">02 / Runs</p>
+          <h2 id="runs-title">Record what happened</h2>
+          <p>One row per run. Correct requires both passing tests and meeting the written requirement.</p>
+        </div>
+      </div>
+      <div class="form-warning" id="form-warning" role="alert" hidden></div>
+      <div class="run-grid" id="run-editors"></div>
+    </section>
+
+    <section class="container section" id="comparison" aria-labelledby="comparison-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">03 / Comparison</p>
+          <h2 id="comparison-title">Keep the trade-off visible</h2>
+          <p>No combined score. Apply your correctness floor, then compare verified delivery and cost.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="comparison-table">
+          <caption class="mono" style="text-align:left;padding:12px 18px;color:var(--muted);font-size:12px">Live summary across all recorded runs · trial ranges are calculated per trial number across tasks</caption>
+          <thead>
+            <tr>
+              <th scope="col">Setup</th>
+              <th scope="col">Correctness</th>
+              <th scope="col">Completion</th>
+              <th scope="col">Review effort / correct run</th>
+              <th scope="col">Correct runs / review hour</th>
+              <th scope="col">Cost / correct run</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-body"></tbody>
+        </table>
+      </div>
+      <div class="download-bar">
+        <button class="button primary" type="button" data-action="download-results">↓ Download results.csv</button>
+        <button class="button" type="button" data-action="download-summary">↓ Download summary.csv</button>
+        <p>CSV formula cells are escaped for spreadsheet safety.</p>
+      </div>
+    </section>
+
+    <section class="container section" id="method" aria-labelledby="method-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">04 / Method</p>
+          <h2 id="method-title">Eight steps that hold up to review</h2>
+          <p>Each step removes a reason the comparison could mislead you.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="protocol-table">
+          <thead><tr><th scope="col">Step</th><th scope="col">Rule</th><th scope="col">Why</th></tr></thead>
+          <tbody>
+            <tr><td>1. Write down each setup</td><td>Model and version, harness and version, reasoning level, tools and permissions, context limits.</td><td>If you don’t fix the setup, a rerun next month measures something else.</td></tr>
+            <tr><td>2. Pick tasks from your own repositories</td><td>20 to 30 tasks your team finished in the last few months, each with a written requirement and tests, in the mix of work you do.</td><td>A public benchmark doesn’t hold your tasks, and your team knows what done means for them.</td></tr>
+            <tr><td>3. Hide the solution and the tests</td><td>Start from the commit before the merged change. Hold back the tests that came with it for scoring.</td><td>Otherwise the agent can pass by finding the answer, not by solving the task.</td></tr>
+            <tr><td>4. Give every setup the same start</td><td>Same commit, same task text, same permissions, same time and token budget, a fresh environment for every run.</td><td>Any difference in the start can become a difference in the score.</td></tr>
+            <tr><td>5. Run each task several times</td><td>At least three runs per task, five if you can. Report the average and the spread.</td><td>Runs vary. <a href="https://github.com/harbor-framework/terminal-bench-2-1#submitting-to-the-leaderboard" target="_blank" rel="noopener noreferrer">Terminal-Bench 2.1 requires at least five trials per task for leaderboard submissions</a>.</td></tr>
+            <tr><td>6. Score three metrics separately</td><td>Correctness, completion and review effort, as defined above.</td><td>They can move in different directions. The trade-off is the decision.</td></tr>
+            <tr><td>7. Review blind</td><td>Reviewers see the diff and the task, not which setup produced it.</td><td>A reviewer who knows the setup can score the tool rather than the diff.</td></tr>
+            <tr><td>8. Confirm with one team on real work</td><td>Run the shortlisted setup with one team and watch its delivery metrics and cost per PR shipped to prod.</td><td>Your tasks give you a shortlist. Delivery gives you the answer.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="method-footnote">Step 8 tracks <a href="https://dora.dev/guides/dora-metrics/" target="_blank" rel="noopener noreferrer">DORA’s five delivery metrics</a>: change lead time, deployment frequency, failed deployment recovery time, change fail rate and deployment rework rate. Compare the same application or service before and after the switch.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Vendor-neutral protocol. Published by Kimchi.dev under Apache 2.0.</p>
+      <nav class="footer-links" aria-label="Template links">
+        <a href="https://github.com/castai-devrel/agent-comparison" target="_blank" rel="noopener noreferrer">Repository ↗</a>
+        <a href="https://github.com/castai-devrel/agent-comparison/blob/main/runner-notes.md" target="_blank" rel="noopener noreferrer">Runner notes ↗</a>
+        <a href="https://brand.kimchi.dev" target="_blank" rel="noopener noreferrer">Brandbook ↗</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "kimchi-agent-comparison-v1";
+      const YES_NO = ["yes", "no"];
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const setupFields = [
+        ["name", "Setup name", "Example harness X"],
+        ["model", "Model", "example-model-a"],
+        ["modelVersion", "Model version", "2026-10"],
+        ["harness", "Harness", "example-harness-x"],
+        ["harnessVersion", "Harness version", "1.4.2"]
+      ];
+
+      function exampleState() {
+        return {
+          version: 1,
+          setups: [
+            {
+              id: "S1", name: "Example harness X", model: "example-model-a", modelVersion: "2026-10",
+              harness: "example-harness-x", harnessVersion: "1.4.2", reasoning: "high",
+              tools: "read, write, shell in sandbox", contextLimit: "200000",
+              runs: [
+                run("R001", "T01", "1", "yes", "yes", "yes", "12", "1", "6"),
+                run("R002", "T01", "2", "yes", "no", "yes", "20", "3", "40"),
+                run("R003", "T01", "3", "yes", "yes", "yes", "10", "1", "4")
+              ]
+            },
+            {
+              id: "S2", name: "Example harness Y", model: "example-model-a", modelVersion: "2026-10",
+              harness: "example-harness-y", harnessVersion: "0.9.0", reasoning: "high",
+              tools: "read, write, shell in sandbox", contextLimit: "200000",
+              runs: [
+                run("R004", "T01", "1", "yes", "yes", "yes", "8", "0", "0"),
+                run("R005", "T01", "2", "no", "no", "no", "", "", ""),
+                run("R006", "T01", "3", "yes", "yes", "yes", "9", "1", "2")
+              ]
+            }
+          ]
+        };
+      }
+
+      function run(id = "R001", taskId = "T01", trial = "1", testsPassed = "yes", requirementMet = "yes", completed = "yes", reviewMinutes = "", changeRequests = "", rewrittenLines = "", cost = "") {
+        return { id, taskId, trial, testsPassed, requirementMet, completed, reviewMinutes, changeRequests, rewrittenLines, cost, notes: "" };
+      }
+
+      function blankState() {
+        return { version: 1, setups: [makeSetup("S1"), makeSetup("S2")] };
+      }
+
+      function makeSetup(id) {
+        return {
+          id, name: `Setup ${id.slice(1)}`, model: "", modelVersion: "", harness: "", harnessVersion: "",
+          reasoning: "", tools: "", contextLimit: "", runs: []
+        };
+      }
+
+      function sanitizeStoredState(value) {
+        if (!value || !Array.isArray(value.setups)) throw new Error("Invalid saved worksheet");
+        const ids = new Set();
+        return {
+          version: 1,
+          setups: value.setups.map((saved, index) => {
+            const id = /^S[1-9]\d*$/.test(saved.id) && !ids.has(saved.id) ? saved.id : nextSetupId([...ids].map(id => ({ id })));
+            ids.add(id);
+            return {
+              ...makeSetup(id),
+              name: String(saved.name || `Setup ${index + 1}`).slice(0, 200),
+              model: String(saved.model || "").slice(0, 200),
+              modelVersion: String(saved.modelVersion || "").slice(0, 100),
+              harness: String(saved.harness || "").slice(0, 200),
+              harnessVersion: String(saved.harnessVersion || "").slice(0, 100),
+              reasoning: String(saved.reasoning || "").slice(0, 100),
+              tools: String(saved.tools || "").slice(0, 500),
+              contextLimit: String(saved.contextLimit || "").slice(0, 30),
+              runs: Array.isArray(saved.runs) ? saved.runs.slice(0, 10000).map(savedRun => ({
+                ...run(),
+                id: String(savedRun.id || "").slice(0, 100),
+                taskId: String(savedRun.taskId || "").slice(0, 100),
+                trial: String(savedRun.trial || "1").slice(0, 20),
+                testsPassed: YES_NO.includes(savedRun.testsPassed) ? savedRun.testsPassed : "no",
+                requirementMet: YES_NO.includes(savedRun.requirementMet) ? savedRun.requirementMet : "no",
+                completed: YES_NO.includes(savedRun.completed) ? savedRun.completed : "no",
+                reviewMinutes: String(savedRun.reviewMinutes || "").slice(0, 30),
+                changeRequests: String(savedRun.changeRequests || "").slice(0, 30),
+                rewrittenLines: String(savedRun.rewrittenLines || "").slice(0, 30),
+                cost: String(savedRun.cost || "").slice(0, 30),
+                notes: String(savedRun.notes || "").slice(0, 500)
+              })) : []
+            };
+          })
+        };
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          return saved ? sanitizeStoredState(JSON.parse(saved)) : exampleState();
+        } catch (error) {
+          console.warn("Could not restore worksheet:", error);
+          return exampleState();
+        }
+      }
+
+      let state = loadState();
+      let toastTimer;
+
+      function saveState() {
+        const status = $("#save-state");
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          status.textContent = "Saved in this browser";
+        } catch (error) {
+          status.textContent = "Local save unavailable — export CSVs";
+          console.warn("Could not save worksheet:", error);
+        }
+      }
+
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
+      }
+
+      function element(tag, options = {}, children = []) {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(options)) {
+          if (key === "className") node.className = value;
+          else if (key === "text") node.textContent = value;
+          else if (key === "dataset") Object.assign(node.dataset, value);
+          else if (key in node) node[key] = value;
+          else node.setAttribute(key, value);
+        }
+        for (const child of children) node.append(child);
+        return node;
+      }
+
+      function field(labelText, key, value, options = {}) {
+        const input = element(options.type === "select" ? "select" : "input", {
+          value,
+          dataset: { key, ...(options.dataset || {}) },
+          ...(options.attributes || {})
+        });
+        if (options.type === "select") {
+          for (const optionValue of options.values) {
+            input.append(element("option", { value: optionValue, text: optionValue || "Not set", selected: value === optionValue }));
+          }
+        }
+        const label = element("label", { className: `field${options.full ? " full" : ""}` }, [
+          element("span", { text: labelText }), input
+        ]);
+        if (options.hint) label.append(element("small", { className: "hint", text: options.hint }));
+        return label;
+      }
+
+      function renderSetups() {
+        const container = $("#setups");
+        container.replaceChildren();
+        state.setups.forEach((setup, index) => {
+          const card = element("fieldset", { className: "setup-card", dataset: { setupId: setup.id } });
+          const header = element("div", { className: "setup-card-header" }, [
+            element("h3", { text: `SETUP ${index + 1} · ${setup.id}` }),
+            element("button", {
+              className: "remove-setup", type: "button", text: "Remove",
+              ariaLabel: `Remove ${setup.name || `setup ${index + 1}`}`,
+              dataset: { action: "remove-setup", setupId: setup.id }
+            })
+          ]);
+          const fields = element("div", { className: "setup-fields" });
+          setupFields.forEach(([key, label, placeholder], fieldIndex) => {
+            fields.append(field(label, key, setup[key], {
+              full: fieldIndex === 0,
+              dataset: { setupId: setup.id },
+              attributes: { placeholder, maxlength: key.includes("Version") ? "100" : "200" }
+            }));
+          });
+          fields.append(field("Reasoning / effort", "reasoning", setup.reasoning, {
+            dataset: { setupId: setup.id }, attributes: { placeholder: "high", maxlength: "100" }
+          }));
+          const details = element("details", { className: "setup-details" });
+          details.append(element("summary", { text: "Tools and context limits" }));
+          const detailFields = element("div", { className: "details-fields" }, [
+            field("Tools and permissions", "tools", setup.tools, { dataset: { setupId: setup.id }, attributes: { placeholder: "read, write, shell in sandbox", maxlength: "500" } }),
+            field("Context limit (tokens)", "contextLimit", setup.contextLimit, { dataset: { setupId: setup.id }, attributes: { type: "number", min: "0", step: "1", inputmode: "numeric", placeholder: "200000" } })
+          ]);
+          details.append(detailFields);
+          fields.append(details);
+          card.append(header, fields);
+          container.append(card);
+        });
+      }
+
+      function nextRunId() {
+        const highest = state.setups.flatMap(setup => setup.runs).reduce((max, item) => {
+          const match = /^R(\d+)$/.exec(item.id);
+          return match ? Math.max(max, Number(match[1])) : max;
+        }, 0);
+        return `R${String(highest + 1).padStart(3, "0")}`;
+      }
+
+      function nextSetupId(setups = state.setups) {
+        const highest = setups.reduce((max, setup) => {
+          const match = /^S(\d+)$/.exec(setup.id);
+          return match ? Math.max(max, Number(match[1])) : max;
+        }, 0);
+        return `S${highest + 1}`;
+      }
+
+      function nextTrial(setup, taskId) {
+        const highest = setup.runs.filter(item => item.taskId === taskId).reduce((max, item) => {
+          const value = Number.parseInt(item.trial, 10);
+          return Number.isSafeInteger(value) ? Math.max(max, value) : max;
+        }, 0);
+        return String(highest + 1);
+      }
+
+      function renderRunEditors() {
+        const container = $("#run-editors");
+        container.replaceChildren();
+        for (const setup of state.setups) {
+          const panel = element("section", { className: "run-panel", dataset: { setupId: setup.id }, ariaLabel: `${setup.name || setup.id} runs` });
+          panel.append(element("div", { className: "run-panel-header" }, [
+            element("h3", { text: setup.name || setup.id }),
+            element("span", { text: `${setup.runs.length} ${setup.runs.length === 1 ? "run" : "runs"}` })
+          ]));
+          const list = element("div", { className: "run-list" });
+          if (!setup.runs.length) {
+            list.append(element("p", { className: "empty-runs", text: "No runs yet. Add the first completed or incomplete run." }));
+          }
+          setup.runs.forEach(item => list.append(renderRun(setup, item)));
+          panel.append(list);
+          const footer = element("div", { className: "run-footer" }, [
+            element("p", { text: "Blank review or cost values are treated as not recorded." }),
+            element("button", { className: "button small", type: "button", text: "+ Add run", dataset: { action: "add-run", setupId: setup.id } })
+          ]);
+          panel.append(footer);
+          container.append(panel);
+        }
+      }
+
+      function renderRun(setup, item) {
+        const row = element("fieldset", { className: "run-row", dataset: { setupId: setup.id, runId: item.id } });
+        const identity = element("div", { className: "run-identity" }, [
+          field("Run ID", "id", item.id, { dataset: { setupId: setup.id, currentRunId: item.id }, attributes: { maxlength: "100", required: true } }),
+          field("Task ID", "taskId", item.taskId, { dataset: { setupId: setup.id, currentRunId: item.id }, attributes: { maxlength: "100", required: true } }),
+          field("Trial", "trial", item.trial, { dataset: { setupId: setup.id, currentRunId: item.id }, attributes: { type: "number", min: "1", step: "1", inputmode: "numeric", required: true } }),
+          element("button", { className: "run-remove", type: "button", text: "×", title: `Remove ${item.id}`, ariaLabel: `Remove ${item.id}`, dataset: { action: "remove-run", setupId: setup.id, runId: item.id } })
+        ]);
+        const values = element("div", { className: "run-values" }, [
+          field("Tests passed", "testsPassed", item.testsPassed, { type: "select", values: YES_NO, dataset: { setupId: setup.id, currentRunId: item.id } }),
+          field("Requirement met", "requirementMet", item.requirementMet, { type: "select", values: YES_NO, dataset: { setupId: setup.id, currentRunId: item.id } }),
+          field("Completed", "completed", item.completed, { type: "select", values: YES_NO, dataset: { setupId: setup.id, currentRunId: item.id } })
+        ]);
+        const review = element("div", { className: "run-review" }, [
+          field("Review minutes", "reviewMinutes", item.reviewMinutes, { dataset: { setupId: setup.id, currentRunId: item.id }, attributes: { type: "number", min: "0", step: "any", inputmode: "decimal", placeholder: "0" } }),
+          field("Change requests", "changeRequests", item.changeRequests, { dataset: { setupId: setup.id, currentRunId: item.id }, attributes: { type: "number", min: "0", step: "1", inputmode: "numeric", placeholder: "0" } }),
+          field("Rewritten lines", "rewrittenLines", item.rewrittenLines, { dataset: { setupId: setup.id, currentRunId: item.id }, attributes: { type: "number", min: "0", step: "1", inputmode: "numeric", placeholder: "0" } }),
+          field("Cost (USD)", "cost", item.cost, { dataset: { setupId: setup.id, currentRunId: item.id }, attributes: { type: "number", min: "0", step: "any", inputmode: "decimal", placeholder: "optional" } })
+        ]);
+        row.append(identity, values, review);
+        return row;
+      }
+
+      function numeric(value) {
+        if (value === "" || value === null || value === undefined) return 0;
+        const parsed = Number(value);
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+      }
+
+      function aggregate(runs) {
+        const correctRuns = runs.filter(item => item.testsPassed === "yes" && item.requirementMet === "yes");
+        const completedRuns = runs.filter(item => item.completed === "yes");
+        const verifiedRuns = correctRuns.filter(item => item.completed === "yes");
+        const totalReviewMinutes = runs.reduce((sum, item) => sum + numeric(item.reviewMinutes), 0);
+        const allCostsTracked = runs.length > 0 && runs.every(item => item.cost !== "" && Number.isFinite(Number(item.cost)));
+        return {
+          runs: runs.length,
+          correctRuns: correctRuns.length,
+          completedRuns: completedRuns.length,
+          verifiedRuns: verifiedRuns.length,
+          correctRate: runs.length ? correctRuns.length / runs.length : null,
+          completionRate: runs.length ? completedRuns.length / runs.length : null,
+          totalReviewMinutes,
+          reviewMinutesPerCorrectRun: correctRuns.length ? totalReviewMinutes / correctRuns.length : null,
+          changeRequestsPerCorrectRun: correctRuns.length ? runs.reduce((sum, item) => sum + numeric(item.changeRequests), 0) / correctRuns.length : null,
+          rewrittenLinesPerCorrectRun: correctRuns.length ? runs.reduce((sum, item) => sum + numeric(item.rewrittenLines), 0) / correctRuns.length : null,
+          costPerCorrectRun: correctRuns.length && allCostsTracked ? runs.reduce((sum, item) => sum + numeric(item.cost), 0) / correctRuns.length : null,
+          correctRunsPerReviewHour: verifiedRuns.length && totalReviewMinutes > 0 ? verifiedRuns.length / (totalReviewMinutes / 60) : null
+        };
+      }
+
+      function trialSummaries(runs) {
+        const trials = new Map();
+        for (const item of runs) {
+          const key = String(item.trial);
+          if (!trials.has(key)) trials.set(key, []);
+          trials.get(key).push(item);
+        }
+        return [...trials.values()].map(aggregate);
+      }
+
+      function spread(trials, key) {
+        const values = trials.map(trial => trial[key]).filter(Number.isFinite);
+        if (!values.length) return null;
+        return { min: Math.min(...values), max: Math.max(...values) };
+      }
+
+      function calculateSummary(setup) {
+        const totals = aggregate(setup.runs);
+        const trials = trialSummaries(setup.runs);
+        return {
+          ...totals,
+          correctSpread: spread(trials, "correctRate"),
+          completionSpread: spread(trials, "completionRate"),
+          reviewMinutesSpread: spread(trials, "reviewMinutesPerCorrectRun")
+        };
+      }
+
+      function percent(value) {
+        if (!Number.isFinite(value)) return "—";
+        return `${Number((value * 100).toFixed(1))}%`;
+      }
+
+      function decimal(value, places = 1) {
+        if (!Number.isFinite(value)) return "—";
+        return String(Number(value.toFixed(places)));
+      }
+
+      function money(value) {
+        if (!Number.isFinite(value)) return "—";
+        return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(value);
+      }
+
+      function rangeText(range, formatter) {
+        return range ? `${formatter(range.min)}–${formatter(range.max)}` : "—";
+      }
+
+      function metric(value, detail) {
+        return [element("span", { className: "metric-value", text: value }), element("span", { className: "metric-detail", text: detail })];
+      }
+
+      function renderComparison() {
+        const body = $("#comparison-body");
+        body.replaceChildren();
+        for (const setup of state.setups) {
+          const summary = calculateSummary(setup);
+          const row = element("tr");
+          const setupCell = element("th", { scope: "row" }, [
+            element("div", { className: "setup-result-name", text: setup.name || setup.id }),
+            element("div", { className: "setup-result-detail", text: [setup.model, setup.modelVersion, setup.harness, setup.harnessVersion].filter(Boolean).join(" · ") || `${setup.id} · configuration not recorded` })
+          ]);
+          row.append(setupCell);
+          row.append(element("td", {}, metric(percent(summary.correctRate), `${summary.correctRuns} / ${summary.runs} correct · trial range ${rangeText(summary.correctSpread, percent)}`)));
+          row.append(element("td", {}, metric(percent(summary.completionRate), `${summary.completedRuns} / ${summary.runs} completed · trial range ${rangeText(summary.completionSpread, percent)}`)));
+          row.append(element("td", {}, metric(summary.reviewMinutesPerCorrectRun === null ? "—" : `${decimal(summary.reviewMinutesPerCorrectRun)} min`, `${decimal(summary.changeRequestsPerCorrectRun)} change requests · ${decimal(summary.rewrittenLinesPerCorrectRun)} rewritten lines`)));
+          row.append(element("td", {}, metric(decimal(summary.correctRunsPerReviewHour, 2), summary.correctRunsPerReviewHour === null ? "Needs a correct, completed run and recorded reviewer time" : `${summary.verifiedRuns} correct, completed runs`)));
+          row.append(element("td", {}, metric(money(summary.costPerCorrectRun), summary.costPerCorrectRun === null ? "Enter a cost for every run to calculate" : "all recorded run costs / correct runs")));
+          body.append(row);
+        }
+        if (!state.setups.length) {
+          body.append(element("tr", {}, [element("td", { colSpan: 6, text: "Add a setup to start comparing." })]));
+        }
+        renderValidation();
+      }
+
+      function validateWorksheet() {
+        const errors = [];
+        const runIds = new Set();
+        const trialKeys = new Set();
+        for (const setup of state.setups) {
+          if (setup.contextLimit !== "" && (!Number.isFinite(Number(setup.contextLimit)) || Number(setup.contextLimit) < 0)) {
+            errors.push(`${setup.name || setup.id}: context limit cannot be negative or invalid.`);
+          }
+          for (const item of setup.runs) {
+            if (!item.id.trim()) errors.push(`${setup.name || setup.id}: every run needs a run ID.`);
+            if (!item.taskId.trim()) errors.push(`${setup.name || setup.id}: ${item.id || "run"} needs a task ID.`);
+            if (!/^[1-9]\d*$/.test(item.trial)) errors.push(`${setup.name || setup.id}: ${item.id || "run"} needs a positive whole-number trial.`);
+            for (const key of ["reviewMinutes", "changeRequests", "rewrittenLines", "cost"]) {
+              if (item[key] !== "" && (!Number.isFinite(Number(item[key])) || Number(item[key]) < 0)) {
+                errors.push(`${setup.name || setup.id}: ${item.id || "run"} has an invalid negative or non-numeric value.`);
+              }
+            }
+            if (runIds.has(item.id)) errors.push(`Run ID ${item.id} is used more than once.`);
+            runIds.add(item.id);
+            const trialKey = `${setup.id}/${item.taskId}/${item.trial}`;
+            if (trialKeys.has(trialKey)) errors.push(`${setup.name || setup.id}: task ${item.taskId}, trial ${item.trial} is duplicated.`);
+            trialKeys.add(trialKey);
+          }
+        }
+        return [...new Set(errors)];
+      }
+
+      function renderValidation() {
+        const warning = $("#form-warning");
+        const errors = validateWorksheet();
+        warning.hidden = !errors.length;
+        warning.textContent = errors.slice(0, 4).join(" ");
+        $$('[data-action="download-results"], [data-action="download-summary"]').forEach(button => { button.disabled = Boolean(errors.length); });
+      }
+
+      function renderAll() {
+        renderSetups();
+        renderRunEditors();
+        renderComparison();
+        saveState();
+      }
+
+      function findSetup(id) {
+        return state.setups.find(setup => setup.id === id);
+      }
+
+      function updateStateFromInput(target) {
+        const setup = findSetup(target.dataset.setupId);
+        if (!setup || !target.dataset.key) return;
+        if (target.dataset.currentRunId) {
+          const previousId = target.dataset.currentRunId;
+          const item = setup.runs.find(candidate => candidate.id === previousId);
+          if (item) item[target.dataset.key] = target.value;
+          if (target.dataset.key === "id") {
+            const row = target.closest(".run-row");
+            row.dataset.runId = target.value;
+            $$('[data-current-run-id]', row).forEach(input => { input.dataset.currentRunId = target.value; });
+            const removeButton = $('[data-action="remove-run"]', row);
+            removeButton.dataset.runId = target.value;
+            removeButton.title = `Remove ${target.value}`;
+            removeButton.ariaLabel = `Remove ${target.value}`;
+          }
+        } else {
+          setup[target.dataset.key] = target.value;
+        }
+        saveState();
+        if (target.dataset.key === "name" || target.dataset.key === "model" || target.dataset.key === "modelVersion" || target.dataset.key === "harness" || target.dataset.key === "harnessVersion") {
+          renderRunEditors();
+        }
+        renderComparison();
+      }
+
+      function csvCell(value) {
+        let text = String(value ?? "");
+        if (/^\s*[=+\-@]/.test(text)) text = `'${text}`;
+        return `"${text.replaceAll('"', '""')}"`;
+      }
+
+      function csvLine(values) {
+        return values.map(csvCell).join(",");
+      }
+
+      function rounded(value, places = 4) {
+        return Number.isFinite(value) ? String(Number(value.toFixed(places))) : "";
+      }
+
+      function csvSpread(range) {
+        return range ? `${rounded(range.min)} to ${rounded(range.max)}` : "";
+      }
+
+      function buildResultsCsv() {
+        const lines = [csvLine(["run_id", "task_id", "setup_id", "trial", "tests_passed", "requirement_met", "completed", "review_minutes", "change_requests", "rewritten_lines", "cost", "notes"])];
+        for (const setup of state.setups) {
+          for (const item of setup.runs) {
+            lines.push(csvLine([item.id, item.taskId, setup.id, item.trial, item.testsPassed, item.requirementMet, item.completed, item.reviewMinutes, item.changeRequests, item.rewrittenLines, item.cost, item.notes]));
+          }
+        }
+        return `${lines.join("\r\n")}\r\n`;
+      }
+
+      function buildSummaryCsv() {
+        const lines = [csvLine(["setup_id", "runs", "correct_rate", "correct_spread", "completion_rate", "completion_spread", "review_minutes_per_correct_run", "review_minutes_spread", "change_requests_per_correct_run", "rewritten_lines_per_correct_run", "cost_per_correct_run", "correct_runs_per_review_hour"])];
+        for (const setup of state.setups) {
+          const summary = calculateSummary(setup);
+          lines.push(csvLine([
+            setup.id, summary.runs, rounded(summary.correctRate), csvSpread(summary.correctSpread),
+            rounded(summary.completionRate), csvSpread(summary.completionSpread),
+            rounded(summary.reviewMinutesPerCorrectRun), csvSpread(summary.reviewMinutesSpread),
+            rounded(summary.changeRequestsPerCorrectRun), rounded(summary.rewrittenLinesPerCorrectRun),
+            rounded(summary.costPerCorrectRun), rounded(summary.correctRunsPerReviewHour)
+          ]));
+        }
+        return `${lines.join("\r\n")}\r\n`;
+      }
+
+      function downloadCsv(filename, content) {
+        const blob = new Blob(["\ufeff", content], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function handleAction(button) {
+        const action = button.dataset.action;
+        if (action === "add-setup") {
+          state.setups.push(makeSetup(nextSetupId()));
+          renderAll();
+          showToast("Setup added");
+        } else if (action === "remove-setup") {
+          const setup = findSetup(button.dataset.setupId);
+          if (setup && window.confirm(`Remove ${setup.name || setup.id} and all of its runs?`)) {
+            state.setups = state.setups.filter(candidate => candidate.id !== setup.id);
+            renderAll();
+          }
+        } else if (action === "add-run") {
+          const setup = findSetup(button.dataset.setupId);
+          if (setup) {
+            const item = run(nextRunId());
+            item.trial = nextTrial(setup, item.taskId);
+            item.reviewMinutes = "";
+            setup.runs.push(item);
+            renderAll();
+          }
+        } else if (action === "remove-run") {
+          const setup = findSetup(button.dataset.setupId);
+          if (setup) {
+            setup.runs = setup.runs.filter(item => item.id !== button.dataset.runId);
+            renderAll();
+          }
+        } else if (action === "start-blank") {
+          if (window.confirm("Replace the current worksheet with two blank setups? Download your CSVs first if needed.")) {
+            state = blankState();
+            renderAll();
+            showToast("Blank worksheet ready");
+          }
+        } else if (action === "restore-example") {
+          if (window.confirm("Replace the current worksheet with the illustrative example?")) {
+            state = exampleState();
+            renderAll();
+            showToast("Illustrative example restored");
+          }
+        } else if (action === "download-results") {
+          downloadCsv("results.csv", buildResultsCsv());
+          showToast("results.csv downloaded");
+        } else if (action === "download-summary") {
+          downloadCsv("summary.csv", buildSummaryCsv());
+          showToast("summary.csv downloaded");
+        }
+      }
+
+      $("#setups-section").addEventListener("input", event => updateStateFromInput(event.target));
+      $("#runs-section").addEventListener("input", event => updateStateFromInput(event.target));
+      document.addEventListener("click", event => {
+        const button = event.target.closest("button[data-action]");
+        if (button) handleAction(button);
+      });
+
+      window.protocolTools = Object.freeze({
+        aggregate,
+        calculateSummary,
+        buildResultsCsv,
+        buildSummaryCsv,
+        csvCell,
+        getState: () => state
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

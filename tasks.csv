@@ -1,0 +1,4 @@
+task_id,repository,type,requirement_ref,task_text,starting_commit,hidden_tests,time_budget_min,token_budget,notes
+T01,example-service,bug fix,ISSUE-0001,tasks/T01.md,a1b2c3d,tests/test_example_one.py,30,400000,illustrative
+T02,example-library,feature,ISSUE-0002,tasks/T02.md,d4e5f6a,tests/test_example_two.py,45,600000,illustrative
+T03,example-monolith,refactor,ISSUE-0003,tasks/T03.md,b7c8d9e,tests/test_example_three.py,45,600000,illustrative
